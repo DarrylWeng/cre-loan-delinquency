@@ -81,6 +81,22 @@ class TrainingTests(unittest.TestCase):
                 scores = model.predict_proba(X)[:, 1]
                 self.assertGreater(average_precision_score(target, scores), .99)
 
+    def test_ablations_hold_tree_settings_fixed_and_change_only_history_columns(self):
+        frame = self.frame().assign(**{feature: 0. for feature in HISTORY_FEATURES})
+        params = {"max_depth": 2, "n_estimators": 5, "scale_pos_weight": 1.}
+        variants = training.fit_history_ablations(frame, params)
+        for name, expected in [("payment_history", (True, False)),
+                               ("balance_and_rate", (False, True)),
+                               ("full_history", (True, True))]:
+            with self.subTest(variant=name):
+                model = variants[name]
+                features = model.named_steps["preprocess"].get_feature_names_out()
+                self.assertEqual(("numeric__late_30_59_months_12m" in features,
+                                  "numeric__balance_change_3m" in features), expected)
+                self.assertNotIn("numeric__disasters_12m", features)
+                self.assertTrue(all(model.named_steps["model"].get_params()[key] == value
+                                    for key, value in params.items()))
+
     def test_bad_score_values_are_rejected(self):
         with self.assertRaises(ValueError):
             training.evaluate(np.array([0, 1]), np.array([.2, np.nan]), np.array(["q1", "q1"]))

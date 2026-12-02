@@ -32,8 +32,10 @@ STATES = set((
 LOAN_FEATURES = ["payment_30_59", "balance", "note_rate", "loan_age_months",
                  "remaining_term_months", "acquisition_ltv", "underwritten_dscr", "property_state"]
 FEMA_FEATURES = ["disasters_12m", "disaster_last_3m", "months_since_disaster"]
-HISTORY_FEATURES = ["observed_months_12m", "late_30_59_months_12m", "late_60plus_months_12m",
-                    "months_since_late", "balance_change_3m", "note_rate_change_3m"]
+PAYMENT_HISTORY_FEATURES = ["observed_months_12m", "late_30_59_months_12m",
+                            "late_60plus_months_12m", "months_since_late"]
+LOAN_CHANGE_FEATURES = ["balance_change_3m", "note_rate_change_3m"]
+HISTORY_FEATURES = PAYMENT_HISTORY_FEATURES + LOAN_CHANGE_FEATURES
 FEATURES = LOAN_FEATURES + FEMA_FEATURES + HISTORY_FEATURES
 COLUMNS = ["loan_id", "prediction_date", "label", "label_reason"] + FEATURES
 REQUIRED = ["Loan Number", "Reporting Period Date", "Loan Payment Status", "SDQ Indicator",

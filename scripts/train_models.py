@@ -18,7 +18,8 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 from xgboost import XGBClassifier
 
-from scripts.prepare_data import FEATURES, FEMA_FEATURES, HISTORY_FEATURES, LOAN_FEATURES, ROOT
+from scripts.prepare_data import (FEATURES, FEMA_FEATURES, HISTORY_FEATURES, LOAN_CHANGE_FEATURES,
+                                  LOAN_FEATURES, PAYMENT_HISTORY_FEATURES, ROOT)
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -179,6 +180,37 @@ def recall_by_status(path, frames, predictions, name):
     pd.DataFrame(recall_rows).to_csv(path / "recall_by_status.csv", index=False)
 
 
+def fit_history_ablations(train, params):
+    groups = {"payment_history": PAYMENT_HISTORY_FEATURES, "balance_and_rate": LOAN_CHANGE_FEATURES,
+              "full_history": HISTORY_FEATURES}
+    models = {}
+    for name, features in groups.items():
+        model = Pipeline([("preprocess", make_preprocessor(LOAN_FEATURES + features, scale=False)),
+                          ("model", make_model("xgboost", params))])
+        models[name] = model.fit(train, train["label"].to_numpy())
+    return models
+
+
+def export_history_checks(path, frames, predictions, ablations):
+    metrics, quarters = [], []
+    for split, frame in frames.items():
+        labels = frame["label"].to_numpy()
+        dates = frame["prediction_date"]
+        scores = {"late_status_rule": frame["payment_30_59"], "snapshot": predictions[split]["xgboost_loan"]}
+        for name, model in ablations.items():
+            scores[name] = model.predict_proba(frame)[:, 1]
+        for name, ranking in scores.items():
+            metrics.append({"variant": name, "split": split, **evaluate(labels, ranking, dates)})
+        quarterly = pd.DataFrame({
+            "prediction_date": dates, "positives": labels,
+            "snapshot_hits": labels * top_decile(scores["snapshot"], dates),
+            "history_hits": labels * top_decile(predictions[split]["xgboost_history"], dates),
+        }).groupby("prediction_date", as_index=False).sum()
+        quarters.append(quarterly.assign(split=split))
+    pd.DataFrame(metrics).to_csv(path / "history_ablation.csv", index=False)
+    pd.concat(quarters).to_csv(path / "recall_by_quarter.csv", index=False)
+
+
 def run_experiments(root=ROOT):
     root = Path(root)
     summary_text = (root / "data/processed/summary.json").read_text()
@@ -225,6 +257,9 @@ def run_experiments(root=ROOT):
             del X_train, X_dev, train_scores
         best_dev = max(dev_ap, key=dev_ap.get)
         best_history = max(["xgboost_history", "xgboost_history_fema"], key=dev_ap.get)
+        snapshot_settings = selected["xgboost_loan"].named_steps["model"].get_params()
+        ablation_params = {key: snapshot_settings[key] for key in ["max_depth", "n_estimators", "scale_pos_weight"]}
+        ablations = fit_history_ablations(train, ablation_params)
         test = load_split(root, "test", summary)
         for name, pipeline in selected.items():
             scores = pipeline.predict_proba(test)[:, 1]
@@ -238,6 +273,7 @@ def run_experiments(root=ROOT):
         plot_results(staging / "precision_recall.png", frames, predictions)
         analyze_errors(staging, dev, predictions["dev"], best_history)
         recall_by_status(staging, frames, predictions, best_history)
+        export_history_checks(staging, frames, predictions, ablations)
         for path in staging.rglob("*"):
             if path.is_file():
                 target = output / path.relative_to(staging)
