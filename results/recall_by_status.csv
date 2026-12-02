@@ -1,0 +1,13 @@
+model,split,payment_history,positives,flagged_positives
+xgboost_loan,dev,30-59 days late,134,134
+xgboost_loan,dev,Current with no prior late month,1733,385
+xgboost_loan,dev,Current with prior late month,50,18
+xgboost_history,dev,30-59 days late,134,134
+xgboost_history,dev,Current with no prior late month,1733,378
+xgboost_history,dev,Current with prior late month,50,49
+xgboost_loan,test,30-59 days late,236,236
+xgboost_loan,test,Current with no prior late month,1211,261
+xgboost_loan,test,Current with prior late month,146,36
+xgboost_history,test,30-59 days late,236,236
+xgboost_history,test,Current with no prior late month,1211,280
+xgboost_history,test,Current with prior late month,146,145

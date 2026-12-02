@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+.venv/
+/data/raw/
+/data/processed/
+/data/.prepare-*/
+/results/private/
+/results/.run-*/
+/archive/
+/build/
+/output/
+/tmp/
+/main.*
+/midterm.*
+/final.*
+/MIDTERM_NOTES.md
+/icml*
