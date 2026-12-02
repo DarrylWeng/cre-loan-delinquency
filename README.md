@@ -25,7 +25,7 @@ requires free registration and acceptance of Fannie Mae's terms. The source
 has 5,481,005 data rows and is about 2.66 GB. The run uses the Main File only.
 [Dataset description and access terms](https://capitalmarkets.fanniemae.com/credit-risk-transfer/multifamily-loan-performance-data)
 
-SHA-256 of the extracted Main File:
+The extracted Main File has SHA-256
 `1975327f2903d39be317d8456772e0efd7b4e9d068d3dd7eb8a98c7d426d1803`.
 
 The included FEMA file is the exact [Disaster Declarations Summaries v2](https://www.fema.gov/openfema-data-page/disaster-declarations-summaries-v2)
